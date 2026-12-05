@@ -39,7 +39,6 @@ public abstract class BioBuzzRobotBase extends OpMode {
     protected Servo windmill = null;
     protected Servo blocker = null;
     protected Servo collector = null;
-    protected Servo extension = null;
 
     /*
      * These two variables are used to control the velocity of the launcher motor.
@@ -80,14 +79,6 @@ public abstract class BioBuzzRobotBase extends OpMode {
     public static final double BLOCKER_UP_POSITION = 0.45;      // ~45 deg up; halved the travel so it doesn't go too far back
     public static final double COLLECTOR_UP_POSITION = 0.80;    // starting position
     public static final double COLLECTOR_DOWN_POSITION = 0.20;  // ~60 deg down on a 180 deg servo
-
-    /*
-     * Extension that reaches out to grab balls from the flowers. Works like the collector:
-     * one servo, two positions, toggled by a button. Starts retracted (tucked in).
-     * TODO: placeholder values, find the real ones with "BioBuzz Servo Test" ("extension").
-     */
-    public static final double EXTENSION_RETRACTED_POSITION = 0.50; // tucked in, starting position
-    public static final double EXTENSION_EXTENDED_POSITION = 0.80;  // reaching out to the flower
 
     // The power last sent to each drive motor, kept here so OpModes can show it in telemetry.
     protected double leftFrontPower;
@@ -158,11 +149,10 @@ public abstract class BioBuzzRobotBase extends OpMode {
         windmill = hardwareMap.tryGet(Servo.class, "windmill");
         if (windmill != null) windmill.setPosition(WINDMILL_GUARDING_POSITION);
 
-        // Blocker, collector and extension get their first position in start(), the same way the servo
+        // Blocker and collector get their first position in start(), the same way the servo
         // test drives them, so they don't fight anything during init.
         blocker = hardwareMap.tryGet(Servo.class, "blocker");
         collector = hardwareMap.tryGet(Servo.class, "collector");
-        extension = hardwareMap.tryGet(Servo.class, "extension");
 
 
     }
