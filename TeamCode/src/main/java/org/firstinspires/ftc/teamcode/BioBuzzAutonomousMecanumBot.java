@@ -37,9 +37,9 @@ public class BioBuzzAutonomousMecanumBot extends BioBuzzRobotBase {
     public void start() {
         runtime.reset();
         stateTimer.reset();
-        // Raise the blocker and the collector as soon as autonomous starts.
+        // Raise the blocker and keep the collector retracted as soon as autonomous starts.
         moveServo(blocker, BLOCKER_UP_POSITION);
-        moveServo(collector, COLLECTOR_UP_POSITION);
+        moveServo(collector, COLLECTOR_RETRACTED_POSITION);
     }
 
     @Override

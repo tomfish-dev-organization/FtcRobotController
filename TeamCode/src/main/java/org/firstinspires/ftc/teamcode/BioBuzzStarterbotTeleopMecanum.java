@@ -43,7 +43,7 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
     boolean prevDpadLeft = false;
     boolean prevDpadRight = false;
     boolean blockerUp = false;
-    boolean collectorDown = false;
+    boolean collectorOut = false;
     // Launcher speed for the current shot, chosen by the button that started it.
     int shotTarget = LAUNCHER_TARGET_VELOCITY;
     int shotMin = LAUNCHER_MIN_VELOCITY;
@@ -83,7 +83,7 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
     @Override
     public void start() {
         moveServo(blocker, BLOCKER_DOWN_POSITION);
-        moveServo(collector, COLLECTOR_DOWN_POSITION);
+        moveServo(collector, COLLECTOR_RETRACTED_POSITION);
     }
 
     /** End or cancel a shot: stop the launcher and send the windmill and transfer back to start. */
@@ -183,15 +183,15 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
             }
         }
 
-        // D-pad left toggles the blocker up/down, d-pad right toggles the collector down/up.
+        // D-pad left toggles the blocker up/down, d-pad right toggles the collector out/in.
         // Only send a new position when the button is pressed, like the servo test.
         if (gamepad1.dpad_left && !prevDpadLeft) {
             blockerUp = !blockerUp;
             moveServo(blocker, blockerUp ? BLOCKER_UP_POSITION : BLOCKER_DOWN_POSITION);
         }
         if (gamepad1.dpad_right && !prevDpadRight) {
-            collectorDown = !collectorDown;
-            moveServo(collector, collectorDown ? COLLECTOR_DOWN_POSITION : COLLECTOR_UP_POSITION);
+            collectorOut = !collectorOut;
+            moveServo(collector, collectorOut ? COLLECTOR_EXTENDED_POSITION : COLLECTOR_RETRACTED_POSITION);
         }
         prevDpadLeft = gamepad1.dpad_left;
         prevDpadRight = gamepad1.dpad_right;
@@ -225,7 +225,7 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
             telemetry.addData("Windmill", "NOT CONFIGURED");
         }
         telemetry.addData("Blocker", blocker != null ? String.format("%s pos=%.2f", blockerUp ? "UP" : "DOWN", blocker.getPosition()) : "NOT CONFIGURED");
-        telemetry.addData("Collector", collector != null ? String.format("%s pos=%.2f", collectorDown ? "DOWN" : "UP", collector.getPosition()) : "NOT CONFIGURED");
+        telemetry.addData("Collector", collector != null ? String.format("%s pos=%.2f", collectorOut ? "OUT" : "IN", collector.getPosition()) : "NOT CONFIGURED");
     }
 
     @Override

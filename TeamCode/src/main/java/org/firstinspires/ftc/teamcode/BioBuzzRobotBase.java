@@ -77,8 +77,9 @@ public abstract class BioBuzzRobotBase extends OpMode {
      */
     public static final double BLOCKER_DOWN_POSITION = 0.30;
     public static final double BLOCKER_UP_POSITION = 0.45;      // ~45 deg up; halved the travel so it doesn't go too far back
-    public static final double COLLECTOR_UP_POSITION = 0.80;    // starting position
-    public static final double COLLECTOR_DOWN_POSITION = 0.20;  // ~60 deg down on a 180 deg servo
+    // Collector reaches out to grab balls from the flowers. Starts retracted (set at INIT).
+    public static final double COLLECTOR_RETRACTED_POSITION = 0.50; // tucked in, starting position
+    public static final double COLLECTOR_EXTENDED_POSITION = 0.80;  // reaching out to the flower
 
     // The power last sent to each drive motor, kept here so OpModes can show it in telemetry.
     protected double leftFrontPower;
@@ -149,10 +150,13 @@ public abstract class BioBuzzRobotBase extends OpMode {
         windmill = hardwareMap.tryGet(Servo.class, "windmill");
         if (windmill != null) windmill.setPosition(WINDMILL_GUARDING_POSITION);
 
-        // Blocker and collector get their first position in start(), the same way the servo
-        // test drives them, so they don't fight anything during init.
+        // The blocker gets its first position in start(), the same way the servo test drives
+        // it, so it doesn't fight anything during init.
         blocker = hardwareMap.tryGet(Servo.class, "blocker");
+
+        // The collector goes to its retracted (not extended) position as soon as INIT is pressed.
         collector = hardwareMap.tryGet(Servo.class, "collector");
+        moveServo(collector, COLLECTOR_RETRACTED_POSITION);
 
 
     }
