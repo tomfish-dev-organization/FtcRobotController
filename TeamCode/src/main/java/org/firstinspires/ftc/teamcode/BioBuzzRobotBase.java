@@ -79,6 +79,8 @@ public abstract class BioBuzzRobotBase extends OpMode {
      */
     public static final double BLOCKER_DOWN_POSITION = 0.0;
     public static final double BLOCKER_UP_POSITION = 1.0;
+    // Where the blocker goes as soon as INIT is pressed. Change this to tune it.
+    public static final double BLOCKER_INIT_POSITION = BLOCKER_DOWN_POSITION;
 
     /*
      * Extension that reaches out to grab balls from the flowers. It replaces the old collector
@@ -158,10 +160,10 @@ public abstract class BioBuzzRobotBase extends OpMode {
         windmill = hardwareMap.tryGet(Servo.class, "windmill");
         if (windmill != null) windmill.setPosition(WINDMILL_GUARDING_POSITION);
 
-        // The blocker gets its first position in start(), the same way the servo test
-        // drives it, so it doesn't fight anything during init.
+        // The blocker goes to its INIT position as soon as INIT is pressed.
         blocker = hardwareMap.tryGet(Servo.class, "blocker");
         if (blocker != null) blocker.setDirection(BLOCKER_DIRECTION);
+        moveServo(blocker, BLOCKER_INIT_POSITION);
 
         // The extension goes to its tucked-in (not extended) position as soon as INIT is
         // pressed, and stays there until the left trigger extends it in TeleOp.
