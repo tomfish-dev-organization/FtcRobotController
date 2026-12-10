@@ -65,7 +65,7 @@ public abstract class BioBuzzRobotBase extends OpMode {
     // TODO: placeholder values, tune on the robot.
     public static final int LAUNCHER_CIRCLE_VELOCITY = 1325;
     public static final int LAUNCHER_TRIANGLE_VELOCITY = 1225;
-    public static final int LAUNCHER_CROSS_VELOCITY = 1250; // cross uses the AprilTag distance shot map; this is its fallback with no tag
+    public static final int LAUNCHER_CROSS_VELOCITY = 1250; // also R2's fallback when no AprilTag is in view
     // Shoot sequence timing, shared by the teleop and the autonomous.
     public static final double FEED_DURATION = 2.0;
     public static final double FIRE_DURATION = 1.5;
@@ -105,8 +105,12 @@ public abstract class BioBuzzRobotBase extends OpMode {
     public static final double CAMERA_HEIGHT_IN = 10.0;        // TODO measure: lens center above the tiles
     public static final double CAMERA_MOUNT_ANGLE_DEG = 25.0;  // TODO measure: degrees the camera tilts up from level
     public static final double TAG_HEIGHT_IN = 30.6;           // TODO check: tag center above the tiles (HIVE bottom is 30.6 in)
-    // How far the shooter's exit is in front of the camera (+) or behind it (-), so the
-    // distance is measured from the shooter, not the camera.
+    // Where the end of the shooting ramp (where the ball leaves) sits compared to the camera,
+    // so the distance is measured from the shooter, not the camera.
+    // Height: measured on the robot, 270 mm. Positive = ramp end is ABOVE the camera lens;
+    // if it is below the lens, make this negative.
+    public static final double SHOOTER_HEIGHT_ABOVE_CAMERA_IN = 270.0 / 25.4; // 270 mm = 10.63 in
+    // Forward: how far the ramp end is in front of the camera (+) or behind it (-).
     public static final double SHOOTER_OFFSET_FROM_CAMERA_IN = 0.0; // TODO measure
     // Smoothing for the distance reading (0-1). Lower = steadier but slower to react.
     public static final double DISTANCE_SMOOTHING = 0.3;
@@ -115,10 +119,10 @@ public abstract class BioBuzzRobotBase extends OpMode {
 
     /*
      * ---- Distance -> launcher velocity (the "shot map") ----
-     * Each pair is (distance from the shooter in inches, launcher velocity in ticks/s).
+     * Each pair is (straight-line distance from the end of the shooting ramp to the tag in inches, launcher velocity in ticks/s).
      * For the best mix of accuracy and battery use, every velocity should be the LOWEST speed
      * that still scores reliably from that distance, plus a little margin:
-     *   1. Put the robot at one distance (tape measure, or read "Tag distance" on telemetry).
+     *   1. Put the robot somewhere and read "Tag distance" on telemetry (that is this number).
      *   2. Lower the speed until shots start falling short, then raise it until 5 of 5 go in.
      *   3. Add about 25 ticks/s of margin and write that number here.
      * Between two points the speed is blended in a straight line. Closer than the first point
@@ -135,7 +139,11 @@ public abstract class BioBuzzRobotBase extends OpMode {
     protected boolean tagVisible = false;
     protected int tagId = -1;
     protected double tagTx = 0;
-    protected double tagDistanceIn = Double.NaN;      // smoothed, from the shooter
+    // Smoothed straight-line distance from the end of the shooting ramp to the tag, counting
+    // both the distance across the floor and the height the ball still has to climb.
+    // This is the number the shot map uses.
+    protected double tagDistanceIn = Double.NaN;
+    protected double tagFloorDistanceIn = Double.NaN; // smoothed, across the floor only, from the ramp end
     protected double tagDistanceTrigIn = Double.NaN;  // raw, from ty (for telemetry/tuning)
     protected double tagDistancePoseIn = Double.NaN;  // raw, from the 3D pose (for telemetry/tuning)
     private final ElapsedTime tagLostTimer = new ElapsedTime();
@@ -278,6 +286,7 @@ public abstract class BioBuzzRobotBase extends OpMode {
         // Forget the distance if the tag has been out of view for a while.
         if (!tagVisible && tagLostTimer.seconds() > TAG_LOST_HOLD_SECONDS) {
             tagDistanceIn = Double.NaN;
+            tagFloorDistanceIn = Double.NaN;
         }
     }
 
@@ -307,7 +316,16 @@ public abstract class BioBuzzRobotBase extends OpMode {
                 ? tagDistanceTrigIn : tagDistancePoseIn;
         if (Double.isNaN(cameraDistance) || cameraDistance <= 0) return;
 
-        double shooterDistance = Math.max(0, cameraDistance - SHOOTER_OFFSET_FROM_CAMERA_IN);
+        // Move from the camera to the end of the shooting ramp: forward offset across the
+        // floor, and the ramp end sits SHOOTER_HEIGHT_ABOVE_CAMERA_IN higher than the lens, so
+        // the ball has that much less height to climb to reach the tag.
+        double floorDistance = Math.max(0, cameraDistance - SHOOTER_OFFSET_FROM_CAMERA_IN);
+        double riseToTag = heightDiff - SHOOTER_HEIGHT_ABOVE_CAMERA_IN;
+        double shooterDistance = Math.hypot(floorDistance, riseToTag);
+
+        tagFloorDistanceIn = Double.isNaN(tagFloorDistanceIn)
+                ? floorDistance
+                : tagFloorDistanceIn + DISTANCE_SMOOTHING * (floorDistance - tagFloorDistanceIn);
         tagDistanceIn = Double.isNaN(tagDistanceIn)
                 ? shooterDistance
                 : tagDistanceIn + DISTANCE_SMOOTHING * (shooterDistance - tagDistanceIn);
@@ -352,8 +370,11 @@ public abstract class BioBuzzRobotBase extends OpMode {
         }
         telemetry.addData("Tag", tagVisible ? String.format("id=%d tx=%.1f", tagId, tagTx) : "none");
         if (hasTagDistance()) {
-            telemetry.addData("Tag distance", "%.1f in -> %d ticks/s (trig %.1f, pose %.1f)",
-                    tagDistanceIn, velocityForDistance(tagDistanceIn), tagDistanceTrigIn, tagDistancePoseIn);
+            telemetry.addData("Tag distance", "%.1f in from ramp end -> %d ticks/s",
+                    tagDistanceIn, velocityForDistance(tagDistanceIn));
+            telemetry.addData("Tag detail", "floor %.1f in, climb %.1f in (camera: trig %.1f, pose %.1f)",
+                    tagFloorDistanceIn, TAG_HEIGHT_IN - CAMERA_HEIGHT_IN - SHOOTER_HEIGHT_ABOVE_CAMERA_IN,
+                    tagDistanceTrigIn, tagDistancePoseIn);
         } else {
             telemetry.addData("Tag distance", "unknown");
         }
