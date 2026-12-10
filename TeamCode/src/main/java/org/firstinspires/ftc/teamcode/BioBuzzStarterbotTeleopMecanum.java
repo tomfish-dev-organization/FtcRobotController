@@ -139,7 +139,8 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
         prevTriangle = gamepad1.triangle;
         prevCross = gamepad1.cross;
         // Any shoot button starts a shot, and any of them cancels one in progress.
-        boolean shootPressed = squarePressed || circlePressed || trianglePressed || crossPressed || r2Pressed;
+        // (Square is not a shoot button: it is free for the flywheel toggle.)
+        boolean shootPressed = circlePressed || trianglePressed || crossPressed || r2Pressed;
 
         switch (shootState) {
             case IDLE:
@@ -150,9 +151,6 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
                         // tag in view it falls back to the cross speed.
                         shotTarget = distanceShotVelocity(LAUNCHER_CROSS_VELOCITY);
                         shotMin = shotTarget - LAUNCHER_READY_MARGIN;
-                    } else if (squarePressed) {
-                        shotTarget = LAUNCHER_TARGET_VELOCITY;
-                        shotMin = LAUNCHER_MIN_VELOCITY;
                     } else {
                         // Circle, triangle and cross are fixed speeds (R2 is the distance shot).
                         shotTarget = circlePressed ? LAUNCHER_CIRCLE_VELOCITY
