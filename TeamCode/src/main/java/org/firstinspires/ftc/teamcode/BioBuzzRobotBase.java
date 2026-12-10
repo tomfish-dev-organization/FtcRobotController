@@ -65,7 +65,7 @@ public abstract class BioBuzzRobotBase extends OpMode {
     // TODO: placeholder values, tune on the robot.
     public static final int LAUNCHER_CIRCLE_VELOCITY = 1325;
     public static final int LAUNCHER_TRIANGLE_VELOCITY = 1225;
-    public static final int LAUNCHER_CROSS_VELOCITY = 1250; // cross uses the AprilTag distance shot map; this is its fallback with no tag
+    public static final int LAUNCHER_CROSS_VELOCITY = 1250; // also R2's fallback when no AprilTag is in view
     // Shoot sequence timing, shared by the teleop and the autonomous.
     public static final double FEED_DURATION = 2.0;
     public static final double FIRE_DURATION = 1.5;

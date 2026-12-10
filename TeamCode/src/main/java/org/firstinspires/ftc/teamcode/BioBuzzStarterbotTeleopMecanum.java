@@ -42,9 +42,10 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
     boolean prevCross = false;
     boolean prevDpadLeft = false;
     boolean prevDpadRight = false;
-    boolean prevTrigger = false;
+    boolean prevLeftTrigger = false;
+    boolean prevRightTrigger = false;
     boolean blockerUp = false;
-    // The right trigger steps through these blocker positions: down, middle, up, then back to down.
+    // The left trigger steps through these blocker positions: down, middle, up, then back to down.
     static final double[] BLOCKER_PRESETS = { BLOCKER_DOWN_POSITION, BLOCKER_UP_POSITION };
     int blockerPreset = 0;
     boolean collectorDown = false;
@@ -128,25 +129,35 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
         boolean circlePressed = gamepad1.circle && !prevCircle;
         boolean trianglePressed = gamepad1.triangle && !prevTriangle;
         boolean crossPressed = gamepad1.cross && !prevCross;
+        // Right trigger (R2) is the AprilTag distance shot. The trigger is analog, so count it
+        // as pressed once it is pulled past halfway.
+        boolean rightTriggerDown = gamepad1.right_trigger > 0.5;
+        boolean r2Pressed = rightTriggerDown && !prevRightTrigger;
+        prevRightTrigger = rightTriggerDown;
         prevSquare = gamepad1.square;
         prevCircle = gamepad1.circle;
         prevTriangle = gamepad1.triangle;
         prevCross = gamepad1.cross;
         // Any shoot button starts a shot, and any of them cancels one in progress.
-        boolean shootPressed = squarePressed || circlePressed || trianglePressed || crossPressed;
+        boolean shootPressed = squarePressed || circlePressed || trianglePressed || crossPressed || r2Pressed;
 
         switch (shootState) {
             case IDLE:
                 if (shootPressed && launcher != null) {
-                    if (squarePressed) {
+                    if (r2Pressed) {
+                        // R2: measure the distance to the AprilTag now and use the lowest speed
+                        // that still scores from there (shot map in BioBuzzRobotBase). With no
+                        // tag in view it falls back to the cross speed.
+                        shotTarget = distanceShotVelocity(LAUNCHER_CROSS_VELOCITY);
+                        shotMin = shotTarget - LAUNCHER_READY_MARGIN;
+                    } else if (squarePressed) {
                         shotTarget = LAUNCHER_TARGET_VELOCITY;
                         shotMin = LAUNCHER_MIN_VELOCITY;
                     } else {
-                        // Cross picks its speed from the distance to the AprilTag (the lowest
-                        // speed that still scores from there), or its fixed speed with no tag.
+                        // Circle, triangle and cross are fixed speeds (R2 is the distance shot).
                         shotTarget = circlePressed ? LAUNCHER_CIRCLE_VELOCITY
                                 : trianglePressed ? LAUNCHER_TRIANGLE_VELOCITY
-                                : distanceShotVelocity(LAUNCHER_CROSS_VELOCITY);
+                                : LAUNCHER_CROSS_VELOCITY;
                         shotMin = shotTarget - LAUNCHER_READY_MARGIN;
                     }
                     shootState = ShootState.SPINNING_UP;
@@ -206,13 +217,13 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
         if (gamepad1.dpad_left && !prevDpadLeft) {
             setBlockerPreset(blockerUp ? 0 : BLOCKER_PRESETS.length - 1);
         }
-        // The right trigger steps the blocker through every preset position in turn.
+        // The left trigger (L2) steps the blocker through every preset position in turn.
         // The trigger is analog, so count it as pressed once it is pulled past halfway.
-        boolean triggerPressed = gamepad1.right_trigger > 0.5;
-        if (triggerPressed && !prevTrigger) {
+        boolean triggerPressed = gamepad1.left_trigger > 0.5;
+        if (triggerPressed && !prevLeftTrigger) {
             setBlockerPreset((blockerPreset + 1) % BLOCKER_PRESETS.length);
         }
-        prevTrigger = triggerPressed;
+        prevLeftTrigger = triggerPressed;
         if (gamepad1.dpad_right && !prevDpadRight) {
             collectorDown = !collectorDown;
             moveServo(collector, collectorDown ? COLLECTOR_DOWN_POSITION : COLLECTOR_UP_POSITION);
