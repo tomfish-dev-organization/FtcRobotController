@@ -77,8 +77,8 @@ public abstract class BioBuzzRobotBase extends OpMode {
     // How far below its target the launcher must be before a shot counts as ready.
     public static final int LAUNCHER_READY_MARGIN = LAUNCHER_TARGET_VELOCITY - LAUNCHER_MIN_VELOCITY;
 
-    public static final double TRANSFER_STOW_POSITION = 0.65; // resting, down (measured on the robot with Servo Test)
-    public static final double TRANSFER_TILT_POSITION = 0.51;  // up toward the flywheel (measured on the robot)
+    public static final double TRANSFER_STOW_POSITION = 0.78; // resting, down (measured on the robot with Servo Test)
+    public static final double TRANSFER_TILT_POSITION = 0.64;  // up toward the flywheel (measured on the robot)
     public static final double WINDMILL_GUARDING_POSITION = 0.75;
     public static final double WINDMILL_SHOOTING_POSITION = 0.1; // ~45 deg the other way (left) from guarding; servo range is 0-1, so negatives just clamp to 0
 
@@ -353,7 +353,7 @@ public abstract class BioBuzzRobotBase extends OpMode {
                 : tagDistanceIn + DISTANCE_SMOOTHING * (shooterDistance - tagDistanceIn);
         tagLostTimer.reset();
     }
-
+//change limelight around
     /**
      * The launcher velocity (ticks/s) for a shot from this many inches away, read from the
      * shot map above and clamped to LAUNCHER_MIN/MAX_SHOT_VELOCITY.

@@ -48,6 +48,12 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
     static final double[] BLOCKER_PRESETS = { BLOCKER_DOWN_POSITION, BLOCKER_UP_POSITION };
     int blockerPreset = 0;
     boolean collectorDown = false;
+    // Cross (X) toggles both launchers on at LAUNCHER_TOGGLE_RPM and off again.
+    static final double LAUNCHER_TOGGLE_RPM = 2600;
+    static final double LAUNCHER_TOGGLE_VELOCITY = LAUNCHER_TOGGLE_RPM * 28 / 60; // ticks/s (28 ticks per rev)
+    boolean launcherToggleOn = false;
+    // Triangle toggles the transfer up + windmill tilted, using the existing preset positions.
+    boolean manualTilt = false;
     // Launcher speed for the current shot, chosen by the button that started it.
     int shotTarget = LAUNCHER_TARGET_VELOCITY;
     int shotMin = LAUNCHER_MIN_VELOCITY;
@@ -103,6 +109,8 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
         shootState = ShootState.RESET;
         fireTimer.reset();
         setLauncherVelocity(0);
+        launcherToggleOn = false;
+        manualTilt = false;
         if (transfer != null) transfer.setPosition(TRANSFER_STOW_POSITION);
         if (windmill != null) windmill.setPosition(WINDMILL_GUARDING_POSITION);
     }
@@ -132,8 +140,22 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
         prevCircle = gamepad1.circle;
         prevTriangle = gamepad1.triangle;
         prevCross = gamepad1.cross;
-        // Any shoot button starts a shot, and any of them cancels one in progress.
-        boolean shootPressed = circlePressed || trianglePressed || crossPressed;
+        // Circle starts a shot and cancels one in progress. Cross and triangle have their own jobs below.
+        boolean shootPressed = circlePressed;
+
+        // Cross (X): toggle both launchers at 1000 RPM. Only when no shot sequence is running,
+        // so it can't fight the shot's own launcher speed.
+        if (crossPressed && hasLauncher() && shootState == ShootState.IDLE) {
+            launcherToggleOn = !launcherToggleOn;
+            setLauncherVelocity(launcherToggleOn ? LAUNCHER_TOGGLE_VELOCITY : 0);
+        }
+
+        // Triangle: toggle transfer up + windmill tilted (the same presets the shot uses),
+        // press again to put both back to their resting positions.
+        if (trianglePressed) {
+            manualTilt = !manualTilt;
+            if (transfer != null) transfer.setPosition(manualTilt ? TRANSFER_TILT_POSITION : TRANSFER_STOW_POSITION);
+        }
 
         switch (shootState) {
             case IDLE:
@@ -223,7 +245,8 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
         if (intake != null) intake.setPower(intakePower);
         if (windmill != null) {
             boolean windmillShooting = shootState == ShootState.FIRING
-                    || (shootState == ShootState.FEEDING && fireTimer.seconds() >= FEED_DURATION - WINDMILL_LEAD_TIME);
+                    || (shootState == ShootState.FEEDING && fireTimer.seconds() >= FEED_DURATION - WINDMILL_LEAD_TIME)
+                    || manualTilt;
             windmill.setPosition(windmillShooting ? WINDMILL_SHOOTING_POSITION : WINDMILL_GUARDING_POSITION);
         }
 
@@ -236,6 +259,7 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
         if (hasLauncher()) {
             double speed = getLauncherVelocity();
             telemetry.addData("Launcher", "%.0f / %d %s", speed, shotTarget, speed >= shotMin ? "READY" : "");
+            telemetry.addData("X toggle", launcherToggleOn ? String.format("ON %.0f RPM (%.0f ticks/s)", LAUNCHER_TOGGLE_RPM, LAUNCHER_TOGGLE_VELOCITY) : "OFF");
         } else {
             telemetry.addData("Launcher", "NOT CONFIGURED");
         }
@@ -245,7 +269,7 @@ public class BioBuzzStarterbotTeleopMecanum extends BioBuzzRobotBase {
             telemetry.addData("Transfer", "NOT CONFIGURED");
         }
         if (windmill != null) {
-            telemetry.addData("Windmill", "pos=%.2f", windmill.getPosition());
+            telemetry.addData("Windmill", "pos=%.2f%s", windmill.getPosition(), manualTilt ? " (triangle tilt)" : "");
         } else {
             telemetry.addData("Windmill", "NOT CONFIGURED");
         }
